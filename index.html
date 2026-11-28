@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HomeTracker</title>
+<style>
+/* Minimal web-app style with jewel-tone accents: teal, magenta, amber, violet */
+:root {
+  --bg: #ffffff;
+  --text: #1a1a1a;
+  --secondary: #8a8a8e;
+  --hairline: #ececec;
+  --teal: #0d9488;
+  --magenta: #d6336c;
+  --amber: #d97706;
+  --violet: #7c3aed;
+  --accent: var(--teal);
+}
+* { box-sizing: border-box; }
+body { margin:0; padding:0; font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  background:var(--bg); color:var(--text); -webkit-font-smoothing:antialiased; }
+button { font:inherit; }
+a { color:var(--accent); }
+
+/* ---- Top bar: minimal, with multicolor gradient rule under heading ---- */
+.topbar { max-width:880px; margin:0 auto; padding:36px 24px 0; }
+.brand-row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+h1.app-title { font-size:34px; font-weight:700; letter-spacing:-0.02em; margin:0; }
+.title-rule { height:4px; width:220px; border-radius:2px; margin:10px 0 0;
+  background:linear-gradient(90deg, var(--teal), var(--violet), var(--magenta), var(--amber)); }
+.top-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.txt-btn { background:none; border:none; color:var(--accent); font-size:15px; font-weight:600; cursor:pointer; padding:8px 6px; }
+.txt-btn:hover { opacity:.75; }
+
+/* ---- Page container ---- */
+.content { max-width:880px; margin:0 auto; padding:8px 24px 60px; }
+h2.section { font-size:14px; font-weight:600; color:var(--secondary); text-transform:uppercase; letter-spacing:.06em; margin:28px 0 6px; }
+
+/* ---- Hairline list rows ---- */
+.list { border-top:1px solid var(--hairline); }
+.list-row { display:flex; align-items:center; gap:14px; padding:16px 4px; border-bottom:1px solid var(--hairline); }
+.list-row.clickable { cursor:pointer; }
+.list-row.clickable:hover .row-title { color:var(--accent); }
+.chip { width:14px; height:14px; border-radius:5px; flex:none; }
+.row-main { flex:1; min-width:0; }
+.row-title { font-size:17px; font-weight:600; transition:color .15s; }
+.row-sub { font-size:13px; color:var(--secondary); margin-top:2px; }
+.row-tag { font-size:12px; font-weight:600; color:var(--secondary); flex:none; }
+.chev { color:#c8c8cc; font-size:18px; flex:none; }
+.dot { width:8px; height:8px; border-radius:50%; flex:none; }
+.empty { color:var(--secondary); text-align:center; padding:48px 0; font-size:15px; }
+
+/* Colored text links for actions */
+.link { background:none; border:none; padding:2px; font-size:13px; font-weight:600; cursor:pointer; }
+.link.teal { color:var(--teal); } .link.magenta { color:var(--magenta); }
+.link.amber { color:var(--amber); } .link.violet { color:var(--violet); }
+.link.danger { color:var(--magenta); }
+
+/* ---- Stats: one row of four, first number accented ---- */
+.stats { display:flex; gap:24px; padding:14px 4px; flex-wrap:wrap; }
+.stat b { display:block; font-size:20px; font-weight:700; }
+.stat.acc-teal b { color:var(--teal); } .stat.acc-magenta b { color:var(--magenta); }
+.stat.acc-amber b { color:var(--amber); } .stat.acc-violet b { color:var(--violet); }
+.stat span { font-size:13px; color:var(--secondary); }
+.stat-note { font-size:13px; color:var(--secondary); padding:4px 4px 12px; }
+
+/* ---- Thumb strips ---- */
+.thumb-strip { display:flex; gap:10px; overflow-x:auto; margin-top:10px; padding-bottom:4px; }
+.thumb { flex:none; width:64px; text-align:left; }
+.thumb img { width:64px; height:64px; object-fit:cover; border-radius:8px; }
+.thumb span { font-size:11px; color:var(--secondary); display:block; margin-top:3px; }
+
+/* ---- Segmented control ---- */
+.seg { display:inline-flex; gap:4px; background:#f4f4f5; border-radius:10px; padding:3px; }
+.seg button { border:none; background:transparent; padding:7px 18px; font-size:14px; border-radius:8px; cursor:pointer; color:var(--text); }
+.seg button.active { background:#fff; font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.12); }
+
+/* ---- Dialog ---- */
+dialog.sheet { margin:auto; border:none; border-radius:16px; padding:0; width:min(520px,94vw); box-shadow:0 12px 40px rgba(0,0,0,.18); }
+dialog::backdrop { background:rgba(26,26,26,.4); }
+.sheet-inner { padding:26px 28px 22px; }
+.sheet-title { font-size:20px; font-weight:700; margin-bottom:4px; }
+.sheet-sub { font-size:13px; color:var(--secondary); margin-bottom:10px; }
+.field label { display:block; font-size:13px; font-weight:600; margin:14px 0 5px; }
+input[type=text], input[type=number], input[type=date], textarea, select {
+  width:100%; padding:10px 12px; border:1.5px solid #e2e2e6; border-radius:10px; font:inherit; background:#fff;
+}
+input:focus, textarea:focus { outline:none; border-color:var(--accent); }
+textarea { resize:vertical; min-height:64px; }
+.two-col { display:flex; gap:12px; } .two-col > div { flex:1; }
+.cost-item { display:flex; gap:8px; margin-top:8px; align-items:center; }
+.cost-item input[type=text] { flex:1; }
+.cost-item input[type=number] { width:110px; flex:none; }
+.cost-item label { margin:0; display:flex; align-items:center; gap:4px; font-size:13px; color:var(--secondary); white-space:nowrap; }
+.mini-btn { background:#f4f4f5; color:var(--accent); border:none; border-radius:8px; padding:6px 12px; font-size:13px; font-weight:600; cursor:pointer; margin-top:8px; }
+.file-label { display:block; margin-top:8px; padding:12px; border:1.5px dashed #d5d5da; border-radius:10px; text-align:center; font-size:13px; color:var(--secondary); cursor:pointer; }
+.file-label:hover { border-color:var(--accent); color:var(--accent); }
+.file-label input { display:none; }
+.thumbs { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+.thumbs .t { position:relative; }
+.thumbs img { width:60px; height:60px; object-fit:cover; border-radius:8px; }
+.thumbs .tag { position:absolute; bottom:0; left:0; right:0; font-size:10px; text-align:center; color:#fff; background:rgba(26,26,26,.6); border-radius:0 0 8px 8px; padding:1px 0; }
+.thumbs .x { position:absolute; top:-6px; right:-6px; width:20px; height:20px; border-radius:50%;
+  background:var(--text); color:#fff; border:none; font-size:12px; cursor:pointer; line-height:1; }
+.sheet-actions { display:flex; justify-content:flex-end; gap:12px; margin-top:22px; align-items:center; }
+.btn-primary { background:var(--text); color:#fff; border:none; border-radius:10px; padding:10px 24px; font-size:15px; font-weight:600; cursor:pointer; }
+.btn-primary:hover { background:#333; }
+.btn-plain { background:#f4f4f5; color:var(--text); border:none; border-radius:10px; padding:10px 18px; font-size:15px; cursor:pointer; }
+.btn-destructive { background:none; color:var(--magenta); border:none; font-size:14px; font-weight:600; cursor:pointer; margin-right:auto; padding:6px; }
+.error-banner { display:none; background:#fdeef2; color:var(--magenta); border-radius:8px; padding:8px 12px; margin-top:12px; font-size:13px; }
+.confirm-inline { font-size:13px; color:var(--secondary); margin-top:8px; }
+
+/* ---- Gallery: grouped by project, thumbnails with phase chips ---- */
+.gallery-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:12px; padding:6px 0 4px; }
+.gcell { position:relative; aspect-ratio:1; border-radius:10px; overflow:hidden; cursor:pointer; }
+.gcell img { width:100%; height:100%; object-fit:cover; }
+.gcell .phase { position:absolute; left:6px; bottom:6px; font-size:11px; font-weight:600; color:#fff;
+  padding:2px 8px; border-radius:999px; }
+.phase-Before { background:var(--violet); } .phase-During { background:var(--teal); } .phase-After { background:var(--magenta); }
+.photo-detail { text-align:left; }
+.photo-detail img { max-width:100%; border-radius:12px; }
+.photo-detail h3 { margin:16px 0 2px; font-size:18px; }
+.photo-detail p { color:var(--secondary); font-size:14px; margin:0 0 16px; }
+.footnote-toggle { display:flex; align-items:center; gap:10px; font-size:14px; color:var(--secondary); padding:14px 4px; }
+.switch { appearance:none; width:44px; height:26px; border-radius:13px; background:#e5e5ea; position:relative; cursor:pointer; transition:background .2s; flex:none; }
+.switch:checked { background:var(--teal); }
+.switch::after { content:""; position:absolute; top:2px; left:2px; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:left .2s; }
+.switch:checked::after { left:20px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand-row">
+    <div>
+      <h1 class="app-title">HomeTracker</h1>
+      <div class="title-rule"></div>
+    </div>
+    <div class="top-actions" id="top-actions"></div>
+  </div>
+</div>
+
+<div class="content" id="main"></div>
+
+<dialog class="sheet" id="dlg">
+  <div class="sheet-inner" id="dlg-inner"></div>
+</dialog>
+
+<script>
+"use strict";
+// ============ Storage ============
+const KEY = "hometracker.web.v1";
+let store = { projects: [], seq: 1 };
+try { const r = localStorage.getItem(KEY); if (r) store = JSON.parse(r); } catch(e){}
+const save = ()=>localStorage.setItem(KEY, JSON.stringify(store));
+const nextId = ()=>store.seq++;
+const PHASES = ["Before","During","After"];
+// project chip colors cycle through the jewel palette
+const CHIP_COLORS = ["var(--teal)","var(--magenta)","var(--amber)","var(--violet)"];
+const chipFor = id => CHIP_COLORS[id % CHIP_COLORS.length];
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function fmtDate(iso){ if(!iso) return ""; const d=new Date(iso+"T00:00:00"); return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`; }
+function fmtTakenAt(iso){ if(!iso) return ""; const d=new Date(iso); return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`; }
+function esc(s){ const d=document.createElement("div"); d.textContent=(s==null?"":String(s)); return d.innerHTML; }
+function entryTotal(e){ return (e.items||[]).reduce((s,i)=>s+(parseFloat(i.amount)||0),0); }
+function projectStats(p){
+  let hours=0,cost=0,tool=0;
+  p.entries.forEach(e=>{ hours+=parseFloat(e.hoursWorked)||0; cost+=entryTotal(e);
+    tool+=(e.items||[]).filter(i=>i.isToolPurchase).reduce((s,i)=>s+(parseFloat(i.amount)||0),0); });
+  return { hours, cost, toolCost:tool, materialCost:cost-tool };
+}
+
+const main=document.getElementById("main");
+const dlg=document.getElementById("dlg");
+const dlgInner=document.getElementById("dlg-inner");
+const topActions=document.getElementById("top-actions");
+let view={name:"home"}, hideCompleted=false;
+let costRows=[], pendingPhotos=[], currentStage="During", editing={}, galleryPhotos=[];
+
+function render(){
+  topActions.innerHTML = view.name==="home"
+    ? `<button class="txt-btn" data-action="gallery" style="color:var(--violet)">Photo Gallery</button>
+       <button class="txt-btn" data-action="export-csv" style="color:var(--amber)">Export CSV</button>
+       <button class="txt-btn" data-action="new-project">+ New Project</button>`
+    : `<button class="txt-btn" data-action="back">← Back</button>`;
+  if (view.name==="home") renderHome();
+  else if (view.name==="project") renderProject();
+  else if (view.name==="gallery") renderGallery();
+  else if (view.name==="photo") renderPhotoDetail();
+}
+
+// ============ Home ============
+function renderHome(){
+  let projects=store.projects.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  if (hideCompleted) projects=projects.filter(p=>!p.isComplete);
+  let html="";
+  if (!projects.length) html+=`<div class="empty">No projects yet — add your first one.</div>`;
+  if (projects.length){
+    html+=`<div class="list">`;
+    projects.forEach(p=>{
+      const s=projectStats(p);
+      html+=`<div class="list-row clickable" data-action="open-project" data-id="${p.id}">
+        <span class="chip" style="background:${chipFor(p.id)}"></span>
+        <div class="row-main">
+          <div class="row-title">${esc(p.name)}</div>
+          <div class="row-sub">${p.entries.length} entries · ${s.hours.toFixed(1)} hrs · $${Math.round(s.cost)}</div>
+        </div>
+        ${p.isComplete?`<span class="row-tag">Done ✓</span>`:`<span class="dot" style="background:${chipFor(p.id)}"></span>`}
+        <span class="chev">›</span>
+      </div>`;
+    });
+    html+=`</div>`;
+  }
+  if (store.projects.some(p=>p.isComplete)){
+    html+=`<div class="footnote-toggle"><input type="checkbox" class="switch" data-action="toggle-hide-completed" ${hideCompleted?"checked":""}> Hide completed projects</div>`;
+  }
+  main.innerHTML=html;
+}
+
+// ============ Project detail ============
+function renderProject(){
+  const p=store.projects.find(x=>x.id===view.id);
+  if(!p){ view={name:"home"}; return render(); }
+  const s=projectStats(p);
+  const chip=chipFor(p.id);
+  let html=`<div style="display:flex;gap:14px;padding:22px 4px 0;flex-wrap:wrap">
+      <button class="btn-primary" data-action="new-entry" data-id="${p.id}" style="background:${chip}">+ New Entry</button>
+      <button class="txt-btn" data-action="rename-project" data-id="${p.id}" style="color:var(--violet)">Rename</button>
+      <button class="txt-btn" data-action="toggle-complete" data-id="${p.id}" style="color:var(--amber)">${p.isComplete?"Mark as Incomplete":"Mark Complete"}</button>
+      <button class="txt-btn" data-action="delete-project" data-id="${p.id}" style="color:var(--magenta)">Delete Project</button>
+    </div>
+    <h2 class="section">Totals</h2>
+    <div class="stats">
+      <div class="stat acc-teal"><b>${s.hours.toFixed(1)}</b><span>Hours</span></div>
+      <div class="stat acc-violet"><b>$${Math.round(s.cost)}</b><span>Total Spend</span></div>
+      <div class="stat acc-amber"><b>$${Math.round(s.toolCost)}</b><span>Tools</span></div>
+      <div class="stat acc-magenta"><b>$${Math.round(s.materialCost)}</b><span>Materials</span></div>
+    </div>
+    ${p.isComplete?`<div class="stat-note">This project is marked complete.</div>`:""}
+    <h2 class="section">Timeline</h2>
+    <div class="list">`;
+  const entries=[...p.entries].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  if(!entries.length) html+=`<div class="empty">No entries yet.</div>`;
+  entries.forEach(e=>{
+    const items=(e.items||[]);
+    const receipts=(e.photos||[]).filter(ph=>ph.isReceipt);
+    const progress=(e.photos||[]).filter(ph=>!ph.isReceipt);
+    html+=`<div class="list-row" style="align-items:flex-start;flex-direction:column">
+      <div style="display:flex;align-items:baseline;width:100%;gap:8px">
+        <div class="row-title">${fmtDate(e.date)}</div>
+        <div class="row-sub" style="margin:0 0 0 auto">~${(parseFloat(e.hoursWorked)||0).toFixed(1)} hrs · $${Math.round(entryTotal(e))}</div>
+      </div>
+      ${items.length?items.map(i=>`<div class="row-sub" style="width:100%;display:flex"><span>${esc(i.name||"Item")}</span><span style="margin-left:auto">$${Math.round(parseFloat(i.amount)||0)}</span><span style="margin-left:6px">${i.isToolPurchase?"(tool)":"(material)"}</span></div>`).join(""):""}
+      ${e.note?`<div class="row-sub" style="width:100%">${esc(e.note)}</div>`:""}
+      ${receipts.length?`<div class="thumb-strip">${receipts.map(ph=>`<div class="thumb"><img src="${ph.dataUrl}" alt=""><span>Receipt</span></div>`).join("")}</div>`:""}
+      ${progress.length?`<div class="thumb-strip">${progress.map(ph=>`<div class="thumb"><img src="${ph.dataUrl}" alt=""><span>${esc(ph.phase)}</span></div>`).join("")}</div>`:""}
+      <div style="display:flex;gap:14px;margin-top:8px">
+        <button class="link teal" data-action="edit-entry" data-pid="${p.id}" data-eid="${e.id}">Edit</button>
+        <button class="link danger" data-action="delete-entry" data-pid="${p.id}" data-eid="${e.id}">Delete</button>
+      </div>
+    </div>`;
+  });
+  html+=`</div>`;
+  main.innerHTML=html;
+}
+
+// ============ Gallery ============
+function renderGallery(){
+  galleryPhotos=[];
+  const groups={};
+  store.projects.forEach(p=>p.entries.forEach(e=>(e.photos||[]).forEach(ph=>{
+    if(ph.isReceipt) return;
+    (groups[p.name]=groups[p.name]||[]).push({ph, projectName:p.name});
+  })));
+  let html="";
+  const keys=Object.keys(groups).sort();
+  if(!keys.length) html+=`<div class="empty">No photos yet. Add some to your project entries.</div>`;
+  keys.forEach(k=>{
+    const arr=groups[k].sort((a,b)=>new Date(b.ph.takenAt)-new Date(a.ph.takenAt));
+    html+=`<h2 class="section" style="text-transform:none;font-size:17px;color:var(--text);letter-spacing:0">${esc(k)}</h2>
+      <div class="gallery-grid">`;
+    arr.forEach(x=>{
+      const idx=galleryPhotos.length; galleryPhotos.push(x);
+      html+=`<div class="gcell" data-action="view-photo" data-idx="${idx}">
+        <img src="${x.ph.dataUrl}" alt="">
+        <span class="phase phase-${esc(x.ph.phase)}">${esc(x.ph.phase)}</span>
+      </div>`;
+    });
+    html+=`</div>`;
+  });
+  main.innerHTML=html;
+}
+
+function renderPhotoDetail(){
+  const x=galleryPhotos[view.photoIdx];
+  if(!x){ view={name:"gallery"}; return render(); }
+  main.innerHTML=`<div class="photo-detail">
+    <img src="${x.ph.dataUrl}" alt="">
+    <h3>${esc(x.projectName)}</h3>
+    <p>${esc(x.ph.phase)} · ${fmtTakenAt(x.ph.takenAt)}</p>
+  </div>`;
+}
+
+// ============ Forms ============
+function showProjectForm(p){
+  editing={projectId:p?p.id:null};
+  dlgInner.innerHTML=`
+    <div class="sheet-title">${p?"Rename Project":"New Project"}</div>
+    <div class="sheet-sub">${p?"":"Give your project a name to get started."}</div>
+    <input type="text" id="f-name" placeholder="Project name" value="${esc(p?p.name:"")}">
+    <div id="form-error" class="error-banner"></div>
+    <div class="sheet-actions">
+      ${p?`<button class="btn-destructive" data-action="delete-project" data-id="${p.id}">Delete</button>`:""}
+      <button class="btn-plain" data-action="close-dialog">Cancel</button>
+      <button class="btn-primary" data-action="save-project">${p?"Save":"Add"}</button>
+    </div>`;
+  dlg.showModal();
+  setTimeout(()=>{const el=document.getElementById("f-name"); if(el) el.focus();},50);
+}
+function saveProjectFromForm(){
+  try{
+    const el=document.getElementById("f-name");
+    const name=el?el.value.trim():"";
+    if(!name) throw new Error("Please enter a project name.");
+    if(editing.projectId===null) store.projects.push({id:nextId(),name,isComplete:false,entries:[]});
+    else { const p=store.projects.find(x=>x.id===editing.projectId); if(!p) throw new Error("Project not found."); p.name=name; }
+    save(); dlg.close();
+    if(view.name==="project"&&editing.projectId!==null) view.id=editing.projectId;
+    render();
+  }catch(err){ showFormError(err); }
+}
+
+function showEntryForm(pid,e){
+  editing={projectId:pid,entryId:e?e.id:null};
+  pendingPhotos=e&&e.photos?e.photos.map(ph=>({...ph})):[];
+  costRows=e&&e.items?e.items.map(i=>({...i})):[];
+  currentStage="During";
+  dlgInner.innerHTML=`
+    <div class="sheet-title">${e?"Edit Entry":"New Entry"}</div>
+    <div class="sheet-sub">${e?"":"Log the work you did."}</div>
+    <div class="two-col">
+      <div class="field"><label>Date</label><input type="date" id="e-date" value="${e?String(e.date).slice(0,10):new Date().toISOString().slice(0,10)}"></div>
+      <div class="field"><label>Hours worked</label><input type="number" step="0.25" min="0" id="e-hours" value="${e?(parseFloat(e.hoursWorked)||0):0}"></div>
+    </div>
+    <div class="field"><label>Note</label><textarea id="e-note">${esc(e?e.note:"")}</textarea></div>
+    <div class="field"><label>Cost items</label><div id="cost-list"></div>
+      <button class="mini-btn" data-action="add-cost-row">+ Add cost item</button></div>
+    <div class="field"><label>Progress photos — pick a stage first</label>
+      <div class="seg" id="stage-seg">
+        ${PHASES.map((ph,i)=>`<button type="button" class="${i===1?"active":""}" data-action="set-stage" data-val="${ph}">${ph}</button>`).join("")}
+      </div>
+      <label class="file-label">Tap to add progress photos<input type="file" accept="image/*" multiple id="e-photo-input"></label>
+    </div>
+    <div class="field"><label>Receipts</label>
+      <label class="file-label" style="border-color:var(--amber)">Tap to add receipt photos<input type="file" accept="image/*" multiple id="e-receipt-input"></label>
+    </div>
+    <div class="thumbs" id="photo-thumbs"></div>
+    <div id="form-error" class="error-banner"></div>
+    <div class="sheet-actions">
+      <button class="btn-plain" data-action="close-dialog">Cancel</button>
+      <button class="btn-primary" data-action="save-entry">Save</button>
+    </div>`;
+  renderCostRows(); renderThumbs();
+  document.getElementById("e-photo-input").addEventListener("change",ev=>handlePhotoFiles(ev,false));
+  document.getElementById("e-receipt-input").addEventListener("change",ev=>handlePhotoFiles(ev,true));
+  dlg.showModal();
+}
+function showFormError(err){
+  const el=document.getElementById("form-error");
+  console.error("HomeTracker:",err);
+  const msg="Error: "+(err&&err.message?err.message:String(err));
+  if(el){ el.textContent=msg; el.style.display="block"; } else alert(msg);
+}
+function saveEntryFromForm(){
+  try{
+    const p=store.projects.find(x=>x.id===editing.projectId);
+    if(!p) throw new Error("Project not found — close and reopen the project.");
+    const d=document.getElementById("e-date"),h=document.getElementById("e-hours"),n=document.getElementById("e-note");
+    const data={
+      date:d&&d.value?d.value:new Date().toISOString().slice(0,10),
+      hoursWorked:h?(parseFloat(h.value)||0):0,
+      note:n?n.value.trim():"",
+      items:costRows.filter(c=>c.name||c.amount),
+      photos:pendingPhotos
+    };
+    if(editing.entryId===null) p.entries.push({id:nextId(),...data});
+    else{ const en=p.entries.find(x=>x.id===editing.entryId); if(!en) throw new Error("Entry not found — close and reopen the project."); Object.assign(en,data); }
+    save(); dlg.close();
+    view={name:"project",id:p.id};
+    render();
+  }catch(err){ showFormError(err); }
+}
+
+function renderCostRows(){
+  const list=document.getElementById("cost-list");
+  if(!list) return;
+  list.innerHTML=costRows.map((c,i)=>`
+    <div class="cost-item">
+      <input type="text" placeholder="Item" value="${esc(c.name)}" data-cost-field="name" data-cost-idx="${i}">
+      <input type="number" step="0.01" min="0" placeholder="$0" value="${esc(c.amount)}" data-cost-field="amount" data-cost-idx="${i}">
+      <label><input type="checkbox" ${c.isToolPurchase?"checked":""} data-cost-field="isToolPurchase" data-cost-idx="${i}"> tool</label>
+      <button type="button" class="link danger" style="padding:6px" data-action="remove-cost-row" data-idx="${i}">✕</button>
+    </div>`).join("");
+}
+
+function handlePhotoFiles(ev,isReceipt){
+  (Array.from(ev.target.files||[])).forEach(f=>{
+    const reader=new FileReader();
+    reader.onload=()=>{ pendingPhotos.push({id:nextId(),dataUrl:reader.result,phase:isReceipt?"During":currentStage,isReceipt,takenAt:new Date().toISOString()}); renderThumbs(); };
+    reader.onerror=()=>showFormError(new Error("Could not read file "+f.name));
+    reader.readAsDataURL(f);
+  });
+  ev.target.value="";
+}
+function renderThumbs(){
+  const el=document.getElementById("photo-thumbs");
+  if(!el) return;
+  el.innerHTML=pendingPhotos.map((ph,i)=>`
+    <div class="t">
+      <img src="${ph.dataUrl}" alt="">
+      <span class="tag">${ph.isReceipt?"Receipt":esc(ph.phase)}</span>
+      <button type="button" class="x" data-action="remove-photo" data-idx="${i}">✕</button>
+    </div>`).join("");
+}
+
+function exportCsv(){
+  const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
+  const lines=["Project,Date,Hours,Note,Cost Item,Amount,Type,Photo Phase,Receipt"];
+  store.projects.forEach(p=>p.entries.forEach(e=>{
+    (e.items&&e.items.length?e.items:[{name:"",amount:0,isToolPurchase:false}]).forEach(i=>{
+      const ph=(e.photos&&e.photos.length)?e.photos.map(x=>x.phase+(x.isReceipt?" (receipt)":"")).join("; "):"";
+      lines.push([q(p.name),q(e.date),(parseFloat(e.hoursWorked)||0),q(e.note),q(i.name),(parseFloat(i.amount)||0),q(i.isToolPurchase?"tool":"material"),q(ph)].join(","));
+    });
+  }));
+  const blob=new Blob([lines.join("\n")],{type:"text/csv"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download="All Projects.csv"; a.click();
+}
+
+// ============ Delegated events ============
+document.addEventListener("click",(ev)=>{
+  const el=ev.target.closest("[data-action]");
+  if(!el) return;
+  const a=el.dataset.action, num=v=>parseInt(v,10);
+  switch(a){
+    case "gallery": view={name:"gallery"}; render(); break;
+    case "back": view=view.name==="photo"?{name:"gallery"}:{name:"home"}; render(); break;
+    case "new-project": showProjectForm(null); break;
+    case "open-project": view={name:"project",id:num(el.dataset.id)}; render(); break;
+    case "rename-project": showProjectForm(store.projects.find(x=>x.id===num(el.dataset.id))); break;
+    case "save-project": saveProjectFromForm(); break;
+    case "toggle-complete": { const p=store.projects.find(x=>x.id===num(el.dataset.id)); if(p){p.isComplete=!p.isComplete;save();render();} break; }
+    case "delete-project":
+      if(!confirm("Delete this project and all its entries? This cannot be undone.")) break;
+      store.projects=store.projects.filter(x=>x.id!==num(el.dataset.id));
+      save(); dlg.close(); view={name:"home"}; render(); break;
+    case "new-entry": showEntryForm(num(el.dataset.id),null); break;
+    case "edit-entry": { const p=store.projects.find(x=>x.id===num(el.dataset.pid)); const e=p&&p.entries.find(x=>x.id===num(el.dataset.eid)); if(p&&e) showEntryForm(p.id,e); break; }
+    case "save-entry": saveEntryFromForm(); break;
+    case "delete-entry": {
+      const p=store.projects.find(x=>x.id===num(el.dataset.pid)); if(!p) break;
+      if(!confirm("Delete this entry? Its photos go with it.")) break;
+      p.entries=p.entries.filter(x=>x.id!==num(el.dataset.eid)); save(); render(); break;
+    }
+    case "close-dialog": dlg.close(); break;
+    case "add-cost-row": costRows.push({name:"",amount:"",isToolPurchase:false}); renderCostRows(); break;
+    case "remove-cost-row": costRows.splice(num(el.dataset.idx),1); renderCostRows(); break;
+    case "set-stage":
+      currentStage=el.dataset.val;
+      document.querySelectorAll("#stage-seg button").forEach(b=>b.classList.remove("active"));
+      el.classList.add("active"); break;
+    case "remove-photo": pendingPhotos.splice(num(el.dataset.idx),1); renderThumbs(); break;
+    case "view-photo": view={name:"photo",photoIdx:num(el.dataset.idx)}; render(); break;
+    case "export-csv": exportCsv(); break;
+  }
+});
+document.addEventListener("change",(ev)=>{
+  if(ev.target.dataset&&ev.target.dataset.action==="toggle-hide-completed"){ hideCompleted=ev.target.checked; render(); }
+  if(ev.target.dataset&&ev.target.dataset.costField==="isToolPurchase"){ const r=costRows[num(ev.target.dataset.costIdx)]; if(r) r.isToolPurchase=ev.target.checked; }
+});
+document.addEventListener("input",(ev)=>{
+  const t=ev.target;
+  if(t.dataset&&t.dataset.costField&&t.dataset.costField!=="isToolPurchase"){ const r=costRows[num(t.dataset.costIdx)]; if(r) r[t.dataset.costField]=t.value; }
+});
+dlg.addEventListener("click",(e)=>{ if(e.target===dlg) dlg.close(); });
+render();
+</script>
+</body>
+</html>
